@@ -64,9 +64,9 @@ Add the **WHMCS Domain Price** block from the block inserter. Configure in the s
 
 - **TLD** — domain extension, e.g. `com`
 - **Transaction Type** — Register, Renew, or Transfer
-- **Registration Period** — 1–10 years
-
-> The block currently supports one transaction type at a time. For a multi-type comparison table (Register + Renew side by side), use the shortcode with `show="register,renew"`.
+- **Registration Period** — 1y–10y
+- **Show all transaction types** — toggle to display register, renew, and transfer prices together in one table
+- **Display Style** — Table (Classic), Badge, or Inline
 
 ---
 
