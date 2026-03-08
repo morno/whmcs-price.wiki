@@ -15,7 +15,7 @@ This plugin lets you display real-time product and domain pricing from your WHMC
 | [Product Pricing](Product-Pricing) | Display product name, description, price, and setup fee |
 | [Domain Pricing](Domain-Pricing) | Display domain registration, renewal, and transfer prices |
 | [Setup Fee](Setup-Fee) | Show one-time setup fees alongside or separately from recurring prices |
-| [Per-Period Breakdown](Per-Period-Breakdown) | Show e.g. `999 Kr/yr (83 Kr/mo)` automatically |
+| [Per-Period Breakdown](Per‐Period-Breakdown) | Show e.g. `999 Kr/yr (83 Kr/mo)` automatically |
 | [Caching](Caching) | How transient caching works and how to clear it |
 | [Security](Security) | SSRF protection, output escaping, input validation, and admin controls |
 | [Localization](Localization) | Translation files and how to contribute |
