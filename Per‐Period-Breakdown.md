@@ -32,7 +32,7 @@ When `per` is set, the plugin divides the full price by the appropriate number o
 
 ## Gutenberg Block
 
-In the **Display Style** panel, choose a value from the **Per-Period Breakdown** dropdown.
+In the **Display Style** panel in the block sidebar, choose a value from the **Per-Period Breakdown** dropdown (Disabled, Per month, Per week, Per day).
 
 ---
 
