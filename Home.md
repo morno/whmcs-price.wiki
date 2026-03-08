@@ -21,10 +21,11 @@ Welcome to the official Wiki for **Mornolink for WHMCS**, a secure and lightweig
 
 ## 🚀 Quick Example
 
-**Shortcode — product price:**
 ```
-[whmcs pid="1" show="name,price" bc="1y"]
+[whmcs pid="1" bc="1y" show="name,price,setupfee" per="month"]
 ```
+
+Displays the product name, yearly price with monthly breakdown, and setup fee for product ID 1.
 
 **Shortcode — domain price:**
 ```
