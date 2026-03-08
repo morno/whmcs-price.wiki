@@ -38,7 +38,7 @@ In the **Display Style** panel in the block sidebar, choose a value from the **P
 
 ## Elementor Widget
 
-In the **Per-Period Breakdown** control, select Monthly, Weekly, or Daily.
+In the **Per-Period Breakdown** control, select **Per month**, **Per week**, or **Per day**.
 
 ---
 
