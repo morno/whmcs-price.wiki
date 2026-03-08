@@ -56,7 +56,7 @@ Add the **WHMCS Product Price** block from the block inserter. Configure in the 
 - **Product ID(s)** — comma-separated WHMCS product IDs
 - **Billing Cycle** — dropdown
 - **Display Columns** — checkboxes: Name, Description, Price, Setup Fee
-- **Display Style** — Table, Cards, or Pricing Grid. Also contains the **Per-Period Breakdown** dropdown (month/week/day)
+- **Display Style** — Table (Classic), Cards, or Pricing Grid. Also contains the **Per-Period Breakdown** dropdown (month/week/day)
 
 ---
 
