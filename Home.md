@@ -1,43 +1,31 @@
-# Mornolink for WHMCS — Documentation
+# Mornolink for WHMCS — Wiki
 
-Welcome to the official Wiki for **Mornolink for WHMCS**, a secure and lightweight WordPress plugin for displaying real-time product and domain pricing from your WHMCS instance.
+Welcome to the documentation for **Mornolink for WHMCS** (plugin slug: `whmcs-price`).
 
----
-
-## 📖 Table of Contents
-
-| Section | Description |
-|--------|-------------|
-| [Getting Started](Getting-Started) | Requirements, installation, and quick start |
-| [Configuration](Configuration) | WHMCS URL, cache settings, and user-agent |
-| [Displaying Prices](Displaying-Prices) | Gutenberg, Elementor, and shortcodes |
-| [Caching](Caching) | How caching works and how to clear it |
-| [Security](Security) | SSRF protection, input validation, HTTPS |
-| [Troubleshooting](Troubleshooting) | Common issues and how to fix them |
-| [For Developers](For-Developers) | API class, hooks, and contributing |
-| [Changelog](Changelog) | Full version history |
+This plugin lets you display real-time product and domain pricing from your WHMCS instance directly on your WordPress site — via shortcodes, native Gutenberg blocks, or Elementor widgets.
 
 ---
 
-## 🚀 Quick Example
+## Pages
+
+| Page | Description |
+|------|-------------|
+| [Installation](Installation) | Requirements, install steps, and initial configuration |
+| [Displaying Prices](Displaying-Prices) | All three ways to display prices — blocks, widgets, shortcodes |
+| [Product Pricing](Product-Pricing) | Display product name, description, price, and setup fee |
+| [Domain Pricing](Domain-Pricing) | Display domain registration, renewal, and transfer prices |
+| [Setup Fee](Setup-Fee) | Show one-time setup fees alongside or separately from recurring prices |
+| [Per-Period Breakdown](Per-Period-Breakdown) | Show e.g. `999 Kr/yr (83 Kr/mo)` automatically |
+| [Caching](Caching) | How transient caching works and how to clear it |
+| [Security](Security) | SSRF protection, output escaping, input validation, and admin controls |
+| [Localization](Localization) | Translation files and how to contribute |
+
+---
+
+## Quick example
 
 ```
 [whmcs pid="1" bc="1y" show="name,price,setupfee" per="month"]
 ```
 
 Displays the product name, yearly price with monthly breakdown, and setup fee for product ID 1.
-
-**Shortcode — domain price:**
-```
-[whmcs tld="com" type="register" reg="1y"]
-```
-
-Or use the native **Gutenberg blocks** or **Elementor widgets** — no shortcodes needed.
-
----
-
-## 🔗 Links
-
-- [GitHub Repository](https://github.com/morno/whmcs-price)
-- [WordPress.org Plugin Page](https://wordpress.org/plugins/whmcs-price/)
-- [Report an Issue](https://github.com/morno/whmcs-price/issues)
