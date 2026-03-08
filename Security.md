@@ -1,88 +1,115 @@
 # Security
 
-This page documents the security measures built into the plugin.
+This page documents the security model and hardening measures in Mornolink for WHMCS.
 
 ---
 
-## HTTPS Requirement
+## Overview
 
-The WHMCS URL must use HTTPS. HTTP URLs are rejected at two levels:
+The plugin fetches pricing data from an external WHMCS instance configured by a site administrator. The main attack surfaces are:
 
-1. **On save** — the `sanitize()` method checks for `https://` and shows an admin notice if it is missing. The URL is not saved.
-2. **On request** — `get_url()` validates the scheme before any HTTP request is made, as a second layer of protection.
+- The configured WHMCS URL (SSRF vector)
+- The data returned by WHMCS (XSS vector)
+- Admin actions such as cache clearing (CSRF vector)
+- Shortcode and block attributes supplied by editors (input injection)
 
-This prevents credentials or pricing data from being transmitted over an unencrypted connection.
+All four areas are addressed by controls described below.
 
 ---
 
 ## SSRF Protection
 
-Server-Side Request Forgery (SSRF) is an attack where a malicious actor tricks a server into making HTTP requests to internal infrastructure. The plugin defends against this in `get_url()`:
+`get_url()` in `class-whmcs-api.php` validates the configured WHMCS URL before every outbound request:
 
-**Blocked hosts and ranges:**
-- `localhost` and `localhost.localdomain`
-- Private IPv4 ranges: `10.x.x.x`, `172.16.x.x–172.31.x.x`, `192.168.x.x`
-- Reserved IPv4 ranges
-- IPv6 loopback and private ranges
-- Cloud metadata endpoints:
-  - `169.254.169.254` (AWS, Azure, GCP instance metadata)
-  - `100.100.100.200` (Alibaba Cloud metadata)
-  - `metadata.google.internal`
-  - `metadata.google`
-  - `instance-data`
+| Check | Detail |
+|-------|--------|
+| HTTPS required | HTTP URLs are rejected at both save time and runtime |
+| No embedded credentials | `https://user:pass@host` is blocked |
+| Port 443 only | Non-standard ports are blocked |
+| No localhost | `127.0.0.1`, `::1`, and `localhost` variants are blocked |
+| No private/reserved IPs | RFC 1918, link-local, and reserved ranges are blocked via `FILTER_FLAG_NO_PRIV_RANGE` |
+| No metadata endpoints | Cloud metadata endpoints (e.g. `169.254.169.254`) are blocked |
+| DNS resolution check | The hostname is resolved via `dns_get_record()` and all A/AAAA records are checked against private/reserved ranges — prevents DNS rebinding and CNAME chain attacks |
 
-If the configured WHMCS URL resolves to any blocked host or pattern, the request is silently blocked and `NA` is returned.
+Additionally, `wp_remote_get()` is called with:
 
----
-
-## Input Validation & Allowlists
-
-All parameters passed to the WHMCS feed URLs are validated against strict allowlists. Invalid values are rejected before any API call is made.
-
-| Parameter | Allowlist |
-|-----------|-----------|
-| `attribute` | `name`, `description`, `price` |
-| `billing_cycle` | `monthly`, `quarterly`, `semiannually`, `annually`, `biennially`, `triennially` |
-| `type` (domain) | `register`, `renew`, `transfer` |
-| `reg_period` | Integer between `1` and `10` |
-| `tld` | Alphanumeric and hyphens only, max 24 characters |
-| `pid` | Positive integers only (`intval()` + `array_filter()`) |
-
----
-
-## URL Construction
-
-All WHMCS API URLs are built using WordPress's `add_query_arg()` function, which URL-encodes all parameters automatically. This prevents query string injection attacks.
+| Argument | Value | Purpose |
+|----------|-------|---------|
+| `reject_unsafe_urls` | `true` | WordPress built-in SSRF filter as an additional layer |
+| `sslverify` | `true` | Enforces valid TLS certificate verification |
+| `redirection` | `0` | Redirects are never followed |
+| `limit_response_size` | `1048576` | Caps response at 1 MB to prevent memory exhaustion |
 
 ---
 
 ## Output Escaping
 
-All data returned from WHMCS is escaped before being output to the browser:
+All data returned by WHMCS is treated as untrusted and escaped before rendering:
 
-- Product and domain prices: `esc_html()`
-- Table IDs and class names: `esc_attr()`
-- Full TLD list (HTML from WHMCS): `wp_kses_post()` — allows safe table markup while stripping scripts and unsafe attributes
+| Field | Escaping method |
+|-------|----------------|
+| `name` | `esc_html( wp_strip_all_tags() )` |
+| `description` | `esc_html( wp_strip_all_tags() )` |
+| `price` | `wp_kses()` with a `<span class="">` allowlist only |
+| `setupfee` | `esc_html()` |
+| HTML attributes | `esc_attr()` |
+| URLs | `esc_url()` |
 
----
+This model is applied consistently across all three rendering paths — shortcode, Gutenberg block, and Elementor widget — in all display styles (Table, Cards, Grid).
 
-## Nonces
-
-All cache-clearing actions are protected by WordPress nonces:
-
-- Settings page clear cache button: `whmcs_clear_cache_action`
-- Admin bar clear cache link: `whmcs_clear_cache_admin_bar`
-
-Additionally, the admin bar action validates `current_user_can('manage_options')` before executing. Unauthorized requests are rejected with `wp_die()`.
+The all-domains feed HTML is passed through a strict `wp_kses()` allowlist limited to table and list elements (`table`, `thead`, `tbody`, `tfoot`, `tr`, `th`, `td`, `ul`, `li`, `p`, `strong`, `small`, `span`). Previously `wp_kses_post()` was used which permits `<a>`, `<img>`, and `<iframe>`.
 
 ---
 
-## Data Cleanup on Uninstall
+## Response Parsing
 
-When the plugin is deleted via the WordPress admin, all plugin data is removed from the database:
+`unwrap_response_body()` unwraps the WHMCS JS feed wrapper using a single anchored regex that only matches when the wrapper spans the entire response. Malformed or unexpected payloads are rejected rather than passed through. `wp_kses_no_null()` is applied to strip null bytes.
 
-- `whmcs_price_option` — plugin settings
-- All `whmcs_*` transients — cached prices
-- All `lock_whmcs_*` transients — stampede protection locks
+The function performs response normalisation, not sanitisation — output escaping carries the XSS responsibility.
 
-On Multisite installations, data is cleaned from every sub-site individually.
+---
+
+## Input Validation
+
+| Input | Validation |
+|-------|-----------|
+| `pid` | `intval()` — non-positive values discarded |
+| `bc` (billing cycle) | Allowlist: `monthly`, `quarterly`, `semiannually`, `annually`, `biennially`, `triennially` |
+| `tld` | `sanitize_text_field()` + `strtolower()` |
+| `reg` (registration period) | `absint()` + range check 1–10 |
+| `type` / `show` (domain) | Allowlist: `register`, `renew`, `transfer` |
+| `show` (product columns) | Allowlist: `name`, `description`, `price`, `setupfee` |
+| `displayStyle` | Allowlist: `table`, `cards`, `grid` — falls back to `table` |
+| WHMCS URL | HTTPS required, no credentials, no non-443 ports, no private IPs, DNS check |
+
+---
+
+## Admin Actions
+
+| Action | Protection |
+|--------|-----------|
+| Settings save | WordPress Settings API with `manage_options` capability check |
+| Cache clear (Admin Bar) | Nonce via `wp_nonce_url()` + `check_admin_referer()` + `manage_options` check |
+| Cache clear (Settings page) | Same nonce + capability flow |
+| Admin query flags | `wp_unslash()` + `absint()` sanitization |
+
+---
+
+## SQL
+
+All direct database queries use `$wpdb->prepare()`. This applies to transient cleanup in `settings.php` and `uninstall.php`.
+
+---
+
+## Debug Logging
+
+When debug mode is enabled, log entries record only the **length** of fetched responses (`'length' => strlen($data)`). Raw response content is never written to logs, preventing WHMCS data from leaking into debug output on shared or multi-tenant environments.
+
+---
+
+## Known Design Choices
+
+These are intentional decisions documented for transparency:
+
+- **Cache clear uses GET** — protected by nonce and capability check. POST would be stricter but the current implementation has no exploitable weakness.
+- **URL validation at save is simpler than at runtime** — the settings page checks for HTTPS only; the full SSRF policy is enforced at runtime in `get_url()`. Runtime is the authoritative enforcement layer.
