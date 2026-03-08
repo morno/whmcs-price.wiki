@@ -17,7 +17,7 @@ Display name, description, price, and setup fee for one or more WHMCS products.
 | `pid` | Yes | Integer(s) | — | WHMCS Product ID. Comma-separated for multiple products, e.g. `pid="1,2,3"` |
 | `bc` | No | `1m` `3m` `6m` `1y` `2y` `3y` | `1y` | Billing cycle |
 | `show` | No | `name` `description` `price` `setupfee` | `name,price` | Columns to display, comma-separated |
-| `per` | No | `month` `week` `day` | — | Show per-period breakdown alongside price. See [Per-Period Breakdown](Per-Period-Breakdown) |
+| `per` | No | `month` `week` `day` | — | Show per-period breakdown alongside price. See [Per-Period Breakdown](Per‐Period-Breakdown) |
 
 ### Billing cycle codes
 
