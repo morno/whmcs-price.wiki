@@ -72,4 +72,6 @@ Add the **WHMCS Domain Price** block from the block inserter. Configure in the s
 
 ## Elementor Widget
 
-Find the **WHMCS Domain Price** widget under the **WHMCS Price** category. Controls: TLD, Registration Period, Transaction Type, and Display Style (Table, Badge, Inline).
+Find the **WHMCS Domain Price** widget under the **WHMCS Price** category. Controls: TLD, Registration Period, Transaction Type, and Display Style.
+
+**Display styles:** Table, Badge, Inline.
