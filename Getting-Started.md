@@ -8,7 +8,7 @@ Get up and running in a few minutes.
 
 | Requirement | Minimum |
 |-------------|---------|
-| WordPress | 6.0 or later |
+| WordPress | 6.4 or later |
 | PHP | 8.1 or later |
 | WHMCS | Any version with data feeds enabled |
 | HTTPS | Required — your WHMCS URL must use HTTPS |

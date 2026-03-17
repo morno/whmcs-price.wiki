@@ -2,9 +2,9 @@
 
 ---
 
-## Price shows "NA"
+## Price shows "Unavailable" or a styled message
 
-`NA` is returned whenever the plugin cannot fetch or validate data from WHMCS. Work through this checklist:
+The plugin could not fetch or validate data from WHMCS. Work through this checklist:
 
 ```
 □ Is the WHMCS URL configured under Settings > WHMCS Price Settings?
@@ -24,11 +24,13 @@
 
 Prices are cached. You need to clear both the plugin cache and your page cache:
 
-1. Click **Clear WHMCS Cache** in the WordPress Admin Bar
-2. Clear your page cache plugin (WP Rocket, Autoptimize, etc.)
+1. Click **Clear WHMCS Cache** in the WordPress Admin Bar — this automatically flushes supported page cache plugins at the same time
+2. If your page cache plugin is not automatically flushed, clear it manually
 3. Reload the page — you should now see the updated price
 
-If prices still do not update, reduce the cache duration in **Settings > WHMCS Price Settings**.
+If prices still do not update, reduce the cache duration in **Settings → WHMCS Price Settings → Performance**.
+
+If your WHMCS instance is behind Cloudflare or another CDN configured to cache PHP responses, enable **Bypass CDN Cache** under **Settings → WHMCS Price Settings → Connection**.
 
 ---
 
@@ -48,13 +50,15 @@ Check the red/orange error notice shown after saving for the specific reason.
 
 This was a known issue fixed in v2.4.6. When saving a post, WordPress fires the `the_content` filter via a REST request, which previously triggered live HTTP calls to WHMCS for every block on the page.
 
-Both `render.php` files now detect `REST_REQUEST` and `DOING_AUTOSAVE` and return a lightweight HTML comment instead. If you are still experiencing slow saves, make sure you are running v2.4.6 or later.
+Both `render.php` files now skip WHMCS calls during autosave (`DOING_AUTOSAVE`). If you are still experiencing slow saves, make sure you are running v2.4.6 or later.
 
 ---
 
-## Block shows placeholder in editor but not on frontend
+## Block shows a placeholder in the editor
 
-This is expected behavior. The blocks use server-side rendering — the editor shows a placeholder preview while the real price is rendered on the frontend from cache. This is by design and prevents live WHMCS requests on every keystroke in the editor.
+If no Product ID (or TLD) has been entered, a placeholder is shown asking you to configure the block. Enter a value in the settings panel on the right — the block will then show a live price preview directly in the editor.
+
+If you have configured the block but still see no preview, check that your WHMCS URL is correctly saved and that the product or domain exists in WHMCS.
 
 ---
 
@@ -64,7 +68,7 @@ Check that:
 
 - `pid` and `bc` are both set for product shortcodes
 - `bc` uses a valid code: `1m`, `3m`, `6m`, `1y`, `2y`, `3y`
-- `show` contains only `name`, `description`, or `price`
+- `show` contains only valid values: `name`, `description`, `price`, `setupfee`
 - The product ID exists and has pricing for the selected billing cycle in WHMCS
 
 ---
@@ -82,6 +86,7 @@ The plugin outputs minimal, unstyled HTML. Styling is the responsibility of your
 | Domain price wrapper | `.whmcs-price` |
 | Domain badge | `.whmcs-domain-badge` |
 | Domain inline | `.whmcs-domain-inline` |
+| Unavailable field | `.whmcs-price-unavailable` |
 
 ---
 

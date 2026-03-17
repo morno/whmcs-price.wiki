@@ -25,7 +25,21 @@ All keys are stored as WordPress transients in `wp_options`.
 
 After clearing, the next page load will fetch fresh data from WHMCS and re-populate the cache.
 
-> **Note:** If you use a page cache plugin (WP Rocket, W3 Total Cache, etc.) or a CDN, clear those caches too after clearing the WHMCS cache — otherwise visitors may still see stale prices from the page cache layer.
+### Automatic page cache flushing
+
+When the WHMCS cache is cleared (either from the Admin Bar or the settings page), the plugin automatically flushes supported page cache plugins in the same operation. This means visitors see updated prices immediately without waiting for the page cache to expire separately.
+
+Supported integrations:
+
+**Action-hook based:**
+LiteSpeed Cache, Hummingbird, Breeze (Cloudways), NitroPack, Swift Performance, Cache Enabler (KeyCDN), Cachify, Pantheon, FlyingPress
+
+**Function/class based:**
+WP Rocket, WP Fastest Cache, W3 Total Cache, WP Super Cache, SG Optimizer (SiteGround), Autoptimize, Comet Cache, WP Engine, Kinsta
+
+If you use a cache plugin not on this list, the `whmcs_price_after_flush_page_cache` action fires at the end of every cache clear — hook into it to add your own integration.
+
+> **Note:** Cloudflare is not included as their WordPress plugin exposes no stable PHP API for cache purging.
 
 ---
 
@@ -37,7 +51,7 @@ The plugin uses lock transients (`_transient_lock_whmcs_*`) to prevent cache sta
 
 ## Diagnostics
 
-The **Operational Status** box on the settings page sidebar shows:
+The **Operational Status** card in the settings page sidebar shows:
 
 - Number of active cached entries
 - Number of active lock transients

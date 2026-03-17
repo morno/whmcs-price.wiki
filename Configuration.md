@@ -1,10 +1,12 @@
 # Configuration
 
-All plugin settings are found under **Settings > WHMCS Price Settings** in the WordPress admin.
+All plugin settings are found under **Settings > WHMCS Price Settings** in the WordPress admin. Settings are organised into four tabs: **Connection**, **Performance**, **Notifications**, and **Advanced**.
 
 ---
 
-## WHMCS URL
+## Connection tab
+
+### WHMCS URL
 
 The base URL of your WHMCS installation.
 
@@ -25,7 +27,21 @@ If your URL is rejected after saving, check that:
 
 ---
 
-## Cache Duration
+### Bypass CDN Cache
+
+When enabled, the plugin sends `Cache-Control: no-cache` and `Pragma: no-cache` headers with every request to your WHMCS server.
+
+**Default:** Off
+
+**When to enable:** Only if your WHMCS installation sits behind Cloudflare or another CDN/reverse proxy that is explicitly configured to cache PHP responses. This forces the CDN to fetch fresh data from your WHMCS origin server rather than serving a cached copy, ensuring price updates are visible immediately.
+
+Most WHMCS installations do not need this — Cloudflare does not cache dynamic PHP responses by default.
+
+---
+
+## Performance tab
+
+### Cache Duration
 
 Controls how long prices are cached before the plugin fetches fresh data from WHMCS.
 
@@ -42,14 +58,36 @@ Longer cache means fewer requests to WHMCS but slower price updates. For most se
 
 See [Caching](Caching) for more details on how the cache works.
 
+### Clear Cache
+
+Click **Clear Cache** on the Performance tab to immediately flush all cached WHMCS data. The next page load will fetch fresh prices from WHMCS and rebuild the cache.
+
+You can also clear the cache at any time from the **Clear WHMCS Cache** link in the WordPress Admin Bar (visible to admins only).
+
 ---
 
-## Custom User-Agent
+## Notifications tab
+
+### Outage Alerts
+
+When enabled, the plugin sends an admin e-mail when your WHMCS instance becomes unreachable. A circuit-breaker ensures at most one notification is sent per outage window (6 hours). When WHMCS recovers, the circuit-breaker resets so a fresh alert is sent if it goes down again.
+
+**Default:** On
+
+### Alert Address
+
+The e-mail address to notify. Defaults to the site admin address configured in **Settings → General**.
+
+---
+
+## Advanced tab
+
+### Custom User-Agent
 
 By default, the plugin sends this User-Agent header with all requests to WHMCS:
 
 ```
-WordPress (https://yoursite.com) whmcs-price/2.5.2
+WordPress (https://yoursite.com) whmcs-price/2.7.0
 ```
 
 You can override this if your WHMCS server or firewall requires a specific string to allow requests through.
@@ -60,14 +98,3 @@ You can override this if your WHMCS server or firewall requires a specific strin
 - Leave blank to use the default
 
 **Example use case:** Your WHMCS host blocks unknown bots — set this to match a string already on their allowlist.
-
----
-
-## Clearing Cache
-
-You can clear the plugin cache in two ways:
-
-- **Settings page:** Scroll down to the Maintenance section and click **Clear Cache**
-- **Admin Bar:** Click **Clear WHMCS Cache** in the top WordPress admin bar (visible to admins only)
-
-After clearing, the next page load will fetch fresh prices from WHMCS and rebuild the cache.
