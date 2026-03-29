@@ -18,6 +18,8 @@ The plugin could not fetch or validate data from WHMCS. Work through this checkl
 □ Is WP_DEBUG enabled? Check debug.log for [WHMCS Price] entries.
 ```
 
+You can also configure a **Fallback Price** under **Settings → Advanced** so visitors see a helpful text instead of the unavailable message during outages.
+
 ---
 
 ## Prices are not updating after a change in WHMCS
@@ -27,6 +29,8 @@ Prices are cached. You need to clear both the plugin cache and your page cache:
 1. Click **Clear WHMCS Cache** in the WordPress Admin Bar — this automatically flushes supported page cache plugins at the same time
 2. If your page cache plugin is not automatically flushed, clear it manually
 3. Reload the page — you should now see the updated price
+
+You can also clear the cache from the **WHMCS Price — Cache Status** dashboard widget on the WordPress admin dashboard.
 
 If prices still do not update, reduce the cache duration in **Settings → WHMCS Price Settings → Performance**.
 
@@ -43,6 +47,12 @@ The URL is rejected if:
 - It points to a cloud metadata endpoint
 
 Check the red/orange error notice shown after saving for the specific reason.
+
+---
+
+## REST API returns 503
+
+If requests to `/wp-json/whmcs-price/v1/product/{pid}` or `/wp-json/whmcs-price/v1/domain/{tld}` return a 503 response, WHMCS is currently unreachable or the requested product/domain does not exist in WHMCS. Check the same items as the checklist above. See [REST API](REST-API) for endpoint documentation.
 
 ---
 
@@ -86,7 +96,10 @@ The plugin outputs minimal, unstyled HTML. Styling is the responsibility of your
 | Domain price wrapper | `.whmcs-price` |
 | Domain badge | `.whmcs-domain-badge` |
 | Domain inline | `.whmcs-domain-inline` |
-| Unavailable field | `.whmcs-price-unavailable` |
+| Unavailable message | `.whmcs-price-unavailable` |
+| Fallback price | `.whmcs-price-unavailable.whmcs-price-fallback` |
+
+The fallback price (configured under **Settings → Advanced → Fallback Price**) uses both classes, allowing you to style it differently from the standard unavailable state.
 
 ---
 

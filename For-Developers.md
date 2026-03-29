@@ -125,7 +125,7 @@ Formats a price with a per-period breakdown, e.g. `999 Kr/yr (83 Kr/mo)`. Used i
 
 ### `whmcs_price_unavailable_html()`
 
-Returns a styled, translatable `<span class="whmcs-price-unavailable">` element. Used when WHMCS returns `'NA'` for a data field.
+Returns a styled, translatable `<span class="whmcs-price-unavailable">` element shown when WHMCS returns `'NA'` for a data field. If a **Fallback Price** is configured in the plugin settings, it is returned wrapped in `<span class="whmcs-price-unavailable whmcs-price-fallback">` instead.
 
 ### `whmcs_price_flush_page_cache()`
 
@@ -133,38 +133,179 @@ Flushes all supported third-party page cache plugins. Called automatically when 
 
 ---
 
+## WordPress Filters
+
+The plugin exposes several filters that allow themes and plugins to modify values without editing plugin files.
+
+---
+
+### `whmcs_price_product_data`
+
+Filters the product data string returned from WHMCS before it is stored in the cache and displayed.
+
+```php
+apply_filters( 'whmcs_price_product_data', string $data, int $pid, string $billing_cycle, string $attribute )
+```
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `$data` | `string` | The raw value from WHMCS (name, description, or price string) |
+| `$pid` | `int` | WHMCS product ID |
+| `$billing_cycle` | `string` | e.g. `annually` |
+| `$attribute` | `string` | `name`, `description`, or `price` |
+
+**Example — append a monthly breakdown label to annually billed prices:**
+```php
+add_filter( 'whmcs_price_product_data', function( $data, $pid, $billing_cycle, $attribute ) {
+    if ( 'price' === $attribute && 'annually' === $billing_cycle ) {
+        return $data . ' /yr';
+    }
+    return $data;
+}, 10, 4 );
+```
+
+---
+
+### `whmcs_price_domain_price`
+
+Filters the domain price string returned from WHMCS before it is stored in the cache and displayed.
+
+```php
+apply_filters( 'whmcs_price_domain_price', string $data, string $tld, string $type, int $reg_period )
+```
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `$data` | `string` | The raw price string from WHMCS |
+| `$tld` | `string` | Domain extension without dot, e.g. `se` |
+| `$type` | `string` | `register`, `renew`, or `transfer` |
+| `$reg_period` | `int` | Registration period in years |
+
+**Example — add a campaign badge to .se registration prices:**
+```php
+add_filter( 'whmcs_price_domain_price', function( $data, $tld, $type, $reg_period ) {
+    if ( 'se' === $tld && 'register' === $type ) {
+        return $data . ' <span class="campaign">Campaign price!</span>';
+    }
+    return $data;
+}, 10, 4 );
+```
+
+> **Note:** The filtered value is stored in the cache. If you need the filter to run on every request (e.g. for time-sensitive conditions), be aware that the result will be cached for the configured cache duration.
+
+---
+
+### `whmcs_price_fallback_price`
+
+Filters the fallback price string shown when WHMCS is unavailable and a fallback is configured in the plugin settings.
+
+```php
+apply_filters( 'whmcs_price_fallback_price', string $fallback_price )
+```
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `$fallback_price` | `string` | The admin-configured fallback price string |
+
+**Example — make the fallback price dynamic based on the current page:**
+```php
+add_filter( 'whmcs_price_fallback_price', function( $price ) {
+    if ( is_page( 'hosting' ) ) {
+        return 'Starting from 49 kr/mo';
+    }
+    return $price;
+} );
+```
+
+---
+
+### `whmcs_price_unavailable_label`
+
+Filters the "Pricing unavailable" label shown when WHMCS is unreachable and no fallback price is configured.
+
+```php
+apply_filters( 'whmcs_price_unavailable_label', string $label )
+```
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `$label` | `string` | The translated unavailable label |
+
+**Example — replace the default message with a custom string:**
+```php
+add_filter( 'whmcs_price_unavailable_label', function( $label ) {
+    return 'Contact us for pricing';
+} );
+```
+
+---
+
+### `whmcs_price_after_flush_page_cache`
+
+Action fired after the WHMCS transient cache is cleared and all built-in page cache integrations have been flushed. Use this to add support for page cache plugins not covered by the built-in integrations.
+
+```php
+do_action( 'whmcs_price_after_flush_page_cache' );
+```
+
+**Example — integrate a custom cache plugin:**
+```php
+add_action( 'whmcs_price_after_flush_page_cache', function() {
+    if ( function_exists( 'my_cache_plugin_flush_all' ) ) {
+        my_cache_plugin_flush_all();
+    }
+} );
+```
+
+---
+
+## REST API
+
+The plugin exposes two read-only REST API endpoints. See the [REST API](REST-API) page for full documentation.
+
+```
+GET /wp-json/whmcs-price/v1/product/{pid}?billing_cycle=annually&attribute=price
+GET /wp-json/whmcs-price/v1/domain/{tld}?type=register&reg_period=1
+```
+
+---
+
 ## File Structure
 
 ```
 whmcs-price/
-├── whmcs_price.php                      # Plugin entry point, constants, includes
-├── uninstall.php                        # Cleanup on plugin deletion
+├── whmcs_price.php                          # Plugin entry point, constants, includes
+├── uninstall.php                            # Cleanup on plugin deletion
 ├── includes/
-│   ├── class-whmcs-api.php              # API service class (all WHMCS communication)
-│   ├── class-whmcs-price-helpers.php    # Shared rendering and formatting helpers
-│   ├── blocks.php                       # Gutenberg block registration
-│   ├── settings.php                     # Admin settings page (WHMCSPrice class)
+│   ├── class-whmcs-api.php                  # API service class (all WHMCS communication)
+│   ├── class-whmcs-price-helpers.php        # Shared rendering and formatting helpers
+│   ├── rest-api.php                         # REST API endpoints (whmcs-price/v1)
+│   ├── dashboard-widget.php                 # Admin dashboard cache status widget
+│   ├── settings.php                         # Admin settings page (WHMCSPrice class)
+│   ├── gutenberg/
+│   │   └── blocks.php                       # Gutenberg block registration + Pattern Overrides
 │   ├── shortcode/
-│   │   └── shortcode.php               # [whmcs] shortcode handler
+│   │   └── shortcode.php                    # [whmcs] shortcode handler
 │   └── elementor/
-│       ├── class-whmcs-elementor.php   # Elementor integration bootstrap
+│       ├── class-whmcs-elementor.php        # Elementor integration bootstrap
 │       └── widgets/
 │           ├── product-price-widget.php
 │           └── domain-price-widget.php
 ├── blocks/
+│   ├── build/                               # Compiled JS and CSS (deployed to SVN)
 │   ├── whmcs-price-product/
-│   │   ├── block.json                  # Block metadata (API v3)
-│   │   ├── render.php                  # Server-side render
-│   │   ├── index.js                    # Block registration (editor)
-│   │   └── edit.js                     # Editor UI with ServerSideRender
+│   │   ├── block.json                       # Block metadata (API v3)
+│   │   ├── render.php                       # Server-side render
+│   │   ├── index.js                         # Block registration source
+│   │   └── edit.js                          # Editor UI source
 │   └── whmcs-price-domain/
 │       ├── block.json
 │       ├── render.php
 │       ├── index.js
 │       └── edit.js
 └── languages/
-    ├── whmcs-price.pot                 # Translation template
-    └── whmcs-price-sv_SE.mo           # Swedish translation
+    ├── whmcs-price.pot                      # Translation template
+    └── whmcs-price-sv_SE.mo                 # Swedish translation
 ```
 
 ---

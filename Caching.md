@@ -19,7 +19,11 @@ All keys are stored as WordPress transients in `wp_options`.
 
 ## Clearing the cache
 
-**Admin Bar:** Click **Clear WHMCS Cache** in the WordPress top bar (visible to admins).
+There are three ways to clear the WHMCS price cache:
+
+**Admin Bar:** Click **Clear WHMCS Cache** in the WordPress top bar (visible to admins). Fastest option — available on any page in the admin.
+
+**Dashboard Widget:** The **WHMCS Price — Cache Status** widget on the WordPress admin dashboard shows current cache stats and includes a **Clear Cache** button. See [Dashboard Widget](#dashboard-widget) below.
 
 **Settings page:** Go to **Settings → WHMCS Price Settings → Performance** and click **Clear Cache**.
 
@@ -27,7 +31,7 @@ After clearing, the next page load will fetch fresh data from WHMCS and re-popul
 
 ### Automatic page cache flushing
 
-When the WHMCS cache is cleared (either from the Admin Bar or the settings page), the plugin automatically flushes supported page cache plugins in the same operation. This means visitors see updated prices immediately without waiting for the page cache to expire separately.
+When the WHMCS cache is cleared (by any method), the plugin automatically flushes supported page cache plugins in the same operation. This means visitors see updated prices immediately without waiting for the page cache to expire separately.
 
 Supported integrations:
 
@@ -45,16 +49,26 @@ If you use a cache plugin not on this list, the `whmcs_price_after_flush_page_ca
 
 ## Stampede protection
 
-The plugin uses lock transients (`_transient_lock_whmcs_*`) to prevent cache stampedes — situations where many simultaneous requests all try to fetch from WHMCS at once after the cache expires. Only one request fetches fresh data; others receive the previous cached value until it is ready.
+The plugin uses lock transients (`_transient_lock_whmcs_*`) to prevent cache stampedes — situations where many simultaneous requests all try to fetch from WHMCS at once after the cache expires. Only one request fetches fresh data; others wait briefly and then read the freshly cached value.
 
 ---
 
-## Diagnostics
+## Dashboard Widget
 
-The **Operational Status** card in the settings page sidebar shows:
+The **WHMCS Price — Cache Status** widget appears on the WordPress admin dashboard (visible to `manage_options` users only). It shows:
 
-- Number of active cached entries
-- Number of active lock transients
-- Nearest and farthest cache expiry times
+| Field | Description |
+|-------|-------------|
+| **Cached entries** | Number of active price transients in the database |
+| **Active locks** | Number of stampede-lock transients currently set |
+| **Earliest expiry** | Time remaining until the first cache entry expires |
+| **WHMCS URL** | The configured WHMCS base URL |
+| **Active outage** | A warning banner if WHMCS is currently unreachable |
 
-This is read-only and does not trigger any outbound WHMCS request.
+The widget also contains a **Clear Cache** button and a link to the full settings page.
+
+---
+
+## REST API cache
+
+Requests to the [REST API endpoints](REST-API) (`/wp-json/whmcs-price/v1/product/{pid}` and `/domain/{tld}`) are served from the same transient cache as shortcodes and blocks. Clearing the WHMCS cache also invalidates REST API responses — no separate cache management is needed.

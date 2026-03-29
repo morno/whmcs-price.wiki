@@ -62,7 +62,7 @@ See [Caching](Caching) for more details on how the cache works.
 
 Click **Clear Cache** on the Performance tab to immediately flush all cached WHMCS data. The next page load will fetch fresh prices from WHMCS and rebuild the cache.
 
-You can also clear the cache at any time from the **Clear WHMCS Cache** link in the WordPress Admin Bar (visible to admins only).
+You can also clear the cache at any time from the **Clear WHMCS Cache** link in the WordPress Admin Bar (visible to admins only), or from the **WHMCS Price — Cache Status** widget on the WordPress admin dashboard.
 
 ---
 
@@ -82,12 +82,33 @@ The e-mail address to notify. Defaults to the site admin address configured in *
 
 ## Advanced tab
 
+### Fallback Price
+
+A static text string shown to visitors instead of the default "Pricing unavailable" message when WHMCS cannot be reached.
+
+**Default:** Empty (shows the translated "Pricing unavailable" message)
+
+**Maximum length:** 60 characters
+
+**Example values:**
+```
+From 9.99 kr/mo
+Contact us for pricing
+See current prices →
+```
+
+Leave blank to show the default unavailable message. The fallback is shown inside a `<span class="whmcs-price-unavailable whmcs-price-fallback">` element so you can style it separately from the standard unavailable state.
+
+> **Tip:** Use a short, reassuring string. Visitors who see this are experiencing a live outage — a helpful prompt is better than a technical error message.
+
+---
+
 ### Custom User-Agent
 
 By default, the plugin sends this User-Agent header with all requests to WHMCS:
 
 ```
-WordPress (https://yoursite.com) whmcs-price/2.7.0
+WordPress (https://yoursite.com) whmcs-price/2.8.0
 ```
 
 You can override this if your WHMCS server or firewall requires a specific string to allow requests through.
