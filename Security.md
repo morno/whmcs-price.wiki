@@ -14,7 +14,30 @@ The plugin fetches pricing data from an external WHMCS instance configured by a 
 - Shortcode and block attributes supplied by editors (input injection)
 - REST API endpoints (public, unauthenticated access)
 
-All five areas are addressed by controls described below.
+All areas are addressed by controls described below.
+
+---
+
+## Cache purge token
+
+The **Cache Purge Token** protects `POST /wp-json/whmcs-price/v1/purge-cache`. It is stored in WordPress options and compared with `hash_equals()` (timing-safe).
+
+| Topic | Detail |
+|-------|--------|
+| Minimum length | 16 characters (letters, digits, hyphen, underscore) |
+| Generation | **Generate** button uses `crypto.getRandomValues()` (192-bit entropy) |
+| Disabled when empty | Endpoint returns HTTP 403 |
+| Failed attempts | Rate-limited per IP (default 10 per 60 seconds) |
+| Successful purges | Cooldown between purges (default 5 seconds) |
+
+### Revoking a compromised token
+
+See **[REST API → Revoking the cache purge token](REST-API#revoking-the-cache-purge-token)** or **[FAQ](FAQ)**:
+
+1. **Rotate** — generate a new token and save; update all integrations
+2. **Disable** — clear the token field and save
+
+There is no separate revoke endpoint; invalidating the stored secret is the revocation mechanism.
 
 ---
 
@@ -30,7 +53,8 @@ All five areas are addressed by controls described below.
 | No localhost | `127.0.0.1`, `::1`, and `localhost` variants are blocked |
 | No private/reserved IPs | RFC 1918, link-local, and reserved ranges are blocked via `FILTER_FLAG_NO_PRIV_RANGE` |
 | No metadata endpoints | Cloud metadata endpoints (e.g. `169.254.169.254`) are blocked |
-| DNS resolution check | The hostname is resolved via `dns_get_record()` and all A/AAAA records are checked against private/reserved ranges — prevents DNS rebinding and CNAME chain attacks |
+| DNS fail-closed | Hostnames must resolve; empty or failed DNS → URL rejected |
+| DNS resolution check | All A/AAAA records checked against private/reserved ranges — mitigates DNS rebinding and CNAME chains |
 
 Additionally, `wp_remote_get()` is called with:
 
@@ -103,24 +127,26 @@ The function performs response normalisation, not sanitisation — output escapi
 
 ## REST API
 
-The REST API endpoints (`/wp-json/whmcs-price/v1/product/{pid}` and `/domain/{tld}`) are intentionally public with `permission_callback => '__return_true'`. This is by design — the endpoints return only cached price data that is already visible to all visitors on the front end.
+### GET (product / domain)
 
-Security controls on the REST endpoints:
+Public by design — cached price data is already visible on the front end. Optional per-IP rate limiting in **Settings → Advanced → Rate limiting**.
 
 | Control | Detail |
 |---------|--------|
-| Read-only | `GET` only via `WP_REST_Server::READABLE` — no write operations |
-| Input validation | All parameters validated and sanitised via `args` schema before the callback runs |
-| `pid` | Must be a positive integer |
-| `billing_cycle` | Allowlist enforced by `validate_callback` |
-| `attribute` | Allowlist: `name`, `description`, `price` |
-| `tld` | Stripped to `[a-zA-Z0-9-]` only |
-| `type` | Allowlist: `register`, `renew`, `transfer` |
-| `reg_period` | Integer 1–10 |
-| Same cache | Responses served from the same transient cache — no extra WHMCS requests |
-| 503 on unavailable | Returns a `WP_Error` with HTTP 503 when WHMCS returns `'NA'` — no raw error details exposed |
+| Read-only | `GET` only |
+| Input validation | Allowlists on all parameters via REST `args` schema |
+| Same cache | No extra WHMCS request when data is cached |
+| 503 on unavailable | No raw error details exposed |
 
-See [REST API](REST-API) for endpoint documentation.
+### POST (purge-cache)
+
+| Control | Detail |
+|---------|--------|
+| Secret token | Required in `X-WHMCS-Price-Token` header |
+| Brute-force limit | Configurable failed-auth limit per IP |
+| Purge cooldown | Configurable minimum interval between successful purges |
+
+See [REST API](REST-API) and [FAQ](FAQ) for endpoint documentation and token revocation.
 
 ---
 

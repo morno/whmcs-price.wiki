@@ -20,7 +20,8 @@ This plugin lets you display real-time product and domain pricing from your WHMC
 | [Per-Period Breakdown](Per-Period-Breakdown) | Show e.g. `999 Kr/yr (83 Kr/mo)` automatically |
 | [Caching](Caching) | How transient caching works, automatic page cache flushing, and how to clear |
 | [Notifications](Notifications) | Outage e-mail alerts when WHMCS becomes unreachable |
-| [REST API](REST-API) | JSON endpoints for headless WordPress and JavaScript price loaders |
+| [REST API](REST-API) | JSON endpoints, cache purge, and token revocation |
+| [FAQ](FAQ) | Common questions (e.g. revoking a compromised purge token) |
 | [Security](Security) | SSRF protection, output escaping, input validation, and admin controls |
 | [Localization](Localization) | Translation files and how to contribute |
 | [Troubleshooting](Troubleshooting) | Common issues and how to resolve them |

@@ -1,14 +1,62 @@
 # REST API
 
-Mornolink for WHMCS exposes two read-only JSON endpoints under the WordPress REST API namespace `whmcs-price/v1`. These are useful for headless WordPress setups, JavaScript price loaders, and any client that cannot execute PHP shortcodes or blocks.
+Mornolink for WHMCS exposes JSON endpoints under the WordPress REST API namespace `whmcs-price/v1`:
 
-All responses are served from the same transient cache used by shortcodes and blocks — no extra requests are made to WHMCS.
+- **Read-only GET** endpoints for product and domain prices (public)
+- **POST purge-cache** for clearing the price cache from WHMCS hooks or automation (requires a secret token)
+
+Read responses use the same cache as shortcodes and blocks. A cache miss may trigger a fetch from WHMCS.
 
 ---
 
 ## Authentication
 
-Both endpoints are **public** and require no authentication. Price data is already visible to all visitors on the front end, so authentication would serve no security purpose.
+### GET endpoints (product / domain)
+
+Public — no authentication. Price data is already visible on the front end.
+
+Optional **rate limiting** can be enabled under **Settings → WHMCS Price Settings → Advanced → Rate limiting**.
+
+### POST purge-cache
+
+Requires a **Cache Purge Token** configured under **Settings → Advanced → Cache Purge Token**.
+
+Send the token in every request:
+
+```
+X-WHMCS-Price-Token: your-secret-token-here
+```
+
+Minimum token length: 16 characters. Leave the field blank to disable the endpoint entirely.
+
+---
+
+## Revoking the cache purge token
+
+There is no separate revoke API. Rotation or removal is done in WordPress admin:
+
+### Option 1 — Rotate (recommended)
+
+1. Go to **Settings → WHMCS Price Settings → Advanced**
+2. Click **Generate** (or paste a new random secret, at least 16 characters)
+3. Click **Save Changes**
+
+The old token stops working **immediately**. Update the token everywhere it is used (WHMCS hook, n8n, Zapier, cron script, etc.).
+
+### Option 2 — Disable the endpoint
+
+1. Clear the **Cache Purge Token** field completely
+2. Click **Save Changes**
+
+`POST /wp-json/whmcs-price/v1/purge-cache` then returns **403** until you configure a new token.
+
+### After a suspected leak
+
+1. Rotate or disable the token as above
+2. Review **Rate limiting** on the same settings page (failed-auth limit defaults to 10 attempts per 60 seconds per IP)
+3. Check server/access logs for unexpected `POST` requests to `/wp-json/whmcs-price/v1/purge-cache`
+
+See also the [FAQ](FAQ).
 
 ---
 
@@ -20,7 +68,7 @@ Both endpoints are **public** and require no authentication. Price data is alrea
 GET /wp-json/whmcs-price/v1/product/{pid}
 ```
 
-Returns a single attribute (name, description, or price) for a WHMCS product.
+Returns a single attribute (`name`, `description`, or `price`) for a WHMCS product.
 
 #### URL parameters
 
@@ -32,8 +80,8 @@ Returns a single attribute (name, description, or price) for a WHMCS product.
 
 | Parameter | Required | Default | Options | Description |
 |-----------|----------|---------|---------|-------------|
-| `billing_cycle` | No | `monthly` | `monthly` `quarterly` `semiannually` `annually` `biennially` `triennially` | Billing cycle |
-| `attribute` | No | `price` | `name` `description` `price` | The field to retrieve |
+| `billing_cycle` | No | `monthly` | `monthly`, `quarterly`, `semiannually`, `annually`, `biennially`, `triennially` | Billing cycle |
+| `attribute` | No | `price` | `name`, `description`, `price` | Field to retrieve |
 
 #### Example request
 
@@ -67,19 +115,19 @@ GET /wp-json/whmcs-price/v1/product/1?billing_cycle=annually&attribute=price
 GET /wp-json/whmcs-price/v1/domain/{tld}
 ```
 
-Returns the price for a specific domain TLD and transaction type.
+Returns the price for a specific TLD and transaction type.
 
 #### URL parameters
 
 | Parameter | Required | Type | Description |
 |-----------|----------|------|-------------|
-| `tld` | Yes | string | Domain extension without the leading dot, e.g. `com`, `se` |
+| `tld` | Yes | string | Extension without leading dot, e.g. `com`, `se` |
 
 #### Query parameters
 
 | Parameter | Required | Default | Options | Description |
 |-----------|----------|---------|---------|-------------|
-| `type` | No | `register` | `register` `renew` `transfer` | Transaction type |
+| `type` | No | `register` | `register`, `renew`, `transfer` | Transaction type |
 | `reg_period` | No | `1` | `1`–`10` | Registration period in years |
 
 #### Example request
@@ -96,21 +144,61 @@ GET /wp-json/whmcs-price/v1/domain/se?type=register&reg_period=1
 }
 ```
 
-#### Example response (503 — WHMCS unavailable)
+---
+
+### Purge cache
+
+```
+POST /wp-json/whmcs-price/v1/purge-cache
+```
+
+Invalidates all cached WHMCS prices (version bump). Use when prices change in WHMCS.
+
+#### Headers
+
+| Header | Required | Description |
+|--------|----------|-------------|
+| `X-WHMCS-Price-Token` | Yes | Token from plugin settings |
+
+#### Body (optional JSON)
+
+| Field | Default | Options | Description |
+|-------|---------|---------|-------------|
+| `scope` | `all` | `all`, `product`, `domain` | Recorded in response; invalidation is always global |
+
+#### Example request
+
+```bash
+curl -X POST 'https://yoursite.com/wp-json/whmcs-price/v1/purge-cache' \
+  -H 'X-WHMCS-Price-Token: your-secret-token-here' \
+  -H 'Content-Type: application/json' \
+  -d '{"scope":"all"}'
+```
+
+#### Example response (200)
 
 ```json
 {
-  "code": "whmcs_price_unavailable",
-  "message": "Pricing data is currently unavailable.",
-  "data": { "status": 503 }
+  "purged": true,
+  "scope": "all",
+  "cache_version": 4,
+  "message": "Cache invalidated."
 }
 ```
 
+#### Error responses
+
+| HTTP | Code | Meaning |
+|------|------|---------|
+| 401 | `whmcs_price_purge_unauthorized` | Wrong or missing token |
+| 403 | `whmcs_price_purge_disabled` | No token configured |
+| 429 | `whmcs_price_rate_limited` | Success cooldown or failed-auth limit exceeded |
+
+Rate limits are configurable under **Settings → Advanced → Rate limiting**.
+
 ---
 
-## JavaScript example
-
-Fetch a price and update the DOM without a full page reload:
+## JavaScript example (GET)
 
 ```javascript
 fetch('/wp-json/whmcs-price/v1/product/1?billing_cycle=annually&attribute=price')
@@ -130,17 +218,20 @@ fetch('/wp-json/whmcs-price/v1/product/1?billing_cycle=annually&attribute=price'
 
 ## Caching
 
-REST API responses are served from the same WordPress transient cache as shortcodes and blocks. The cache duration is controlled by **Settings → Performance → Cache Duration**. Clearing the cache via the Admin Bar, dashboard widget, or settings page also invalidates REST API responses.
+REST responses use the same cache as shortcodes and blocks. Duration: **Settings → Performance → Cache Duration**.
+
+Clearing cache via Admin Bar, dashboard widget, settings, WP-CLI, or the purge endpoint invalidates REST responses too.
 
 ---
 
-## Error handling
+## Error handling (GET)
 
 | HTTP status | Meaning |
 |-------------|---------|
-| `200` | Price retrieved successfully |
-| `400` | Invalid parameter — e.g. non-integer `pid`, unknown `billing_cycle` |
-| `503` | WHMCS is currently unreachable or the requested product/domain returned no data |
+| `200` | Data retrieved successfully |
+| `400` | Invalid parameter |
+| `429` | Rate limit exceeded (when enabled) |
+| `503` | WHMCS unreachable or no data for request |
 
 ---
 
@@ -149,3 +240,11 @@ REST API responses are served from the same WordPress transient cache as shortco
 - The response key for product data matches the requested `attribute` parameter (`name`, `description`, or `price`).
 - The response key for domain data is always `price`.
 - TLD values are stripped to alphanumeric and hyphen characters — the leading dot is optional and will be removed automatically.
+
+---
+
+## Related
+
+- [FAQ](FAQ)
+- [Security](Security)
+- [Caching](Caching)
