@@ -35,3 +35,6 @@ When an active outage is detected (the circuit-breaker transient is set), a warn
 - Notifications are sent via `wp_mail()` using whatever mail configuration your WordPress installation uses.
 - The 6-hour circuit-breaker window means you will not receive repeated e-mails during a prolonged outage — just one alert when the outage starts, and no further alerts until WHMCS recovers and fails again.
 - Clearing the WHMCS cache does not reset the circuit-breaker.
+- During an outage visitors keep seeing the last known prices until the stale window ends (since 2.10.0, see [Caching](Caching#stale-while-revalidate)). After that they see your **Fallback Price** or "Pricing unavailable".
+- Cache warming stops its run as soon as an outage alert has been sent, and tries again on the next run.
+- **Tools → Site Health** also shows whether the WHMCS URL is configured and whether WHMCS can be reached (since 2.9.0).

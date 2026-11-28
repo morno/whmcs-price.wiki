@@ -1,30 +1,56 @@
 # Displaying Prices
 
-The plugin supports three ways to display prices. Use whichever fits your workflow.
+There are several ways to put WHMCS prices on your site. They all use the same cache and, for blocks, widgets and shortcodes, the same HTML.
 
 | Method | Best for |
 |--------|----------|
-| **Gutenberg blocks** | Sites using the WordPress block editor |
-| **Elementor widgets** | Sites using Elementor page builder |
-| **Shortcodes** | Classic editor, theme files, or any page builder |
+| **Gutenberg blocks** | Sites using the block editor. Live preview, colour and spacing settings. |
+| **Block patterns and variations** | Ready-made pricing sections to start from. See [Block Patterns](Block-Patterns). |
+| **Elementor widgets** | Sites using Elementor. Same settings and output as the blocks. |
+| **Shortcodes** | Classic editor, theme files, other page builders. The **Shortcode Generator** tab in the settings builds them for you. |
+| **[REST API](REST-API)** | Headless sites and your own JavaScript |
+| **[Abilities API](Abilities-API)** | AI agents and other plugins (WordPress 6.9+) |
 
 ---
 
 ## Product pricing
 
-Display product name, description, price, and setup fee — [Product Pricing →](Product-Pricing)
+Name, description, price and setup fee, as a table, cards or pricing grid.
+
+```
+[whmcs pid="1" show="name,price" bc="1y" per="month"]
+```
+
+Billing cycles: `1m` `3m` `6m` `1y` `2y` `3y`. Fields: `name` `description` `price` `setupfee`. [Full reference: Product Pricing →](Product-Pricing)
 
 ## Domain pricing
 
-Display registration, renewal, and transfer prices for any TLD — [Domain Pricing →](Domain-Pricing)
+Register, renew and transfer prices for one TLD or all TLDs, as a table, badges or inline text.
 
-## Setup fee
+```
+[whmcs tld="com" show="register,renew" reg="1" per="month"]
+```
 
-Show one-time setup fees as a separate column — [Setup Fee →](Setup-Fee)
+[Full reference: Domain Pricing →](Domain-Pricing)
 
-## Per-period breakdown
+---
 
-Show e.g. `999 Kr/yr (83 Kr/mo)` automatically — [Per-Period Breakdown →](Per-Period-Breakdown)
+## More options
+
+- **Setup fees** as their own field. [Setup Fee →](Setup-Fee)
+- **Per-period breakdown**, e.g. `999 Kr/yr (83 Kr/mo)`. [Per-Period Breakdown →](Per-Period-Breakdown)
+- **A billing period switcher** so visitors can flip between monthly and annual prices. [Billing Period Switcher →](Billing-Period-Switcher)
+- **Prices in another currency**, per block or per language. [Multilingual →](Multilingual)
+- **A promo code notice** below the prices. [Configuration → Promo Code](Configuration#promo-code)
+
+To change the look, see [Styling](Styling).
+
+---
+
+## Page builders
+
+The Elementor widgets render through the blocks (since 2.10.1), so a new block feature is available in Elementor at the same time, with the same settings and the same HTML. Other page builders can use the shortcodes until they get their own integration.
+
 ---
 
 ## Real-Time Collaboration

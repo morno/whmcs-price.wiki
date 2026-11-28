@@ -1,121 +1,119 @@
 # Configuration
 
-All plugin settings are found under **Settings > WHMCS Price Settings** in the WordPress admin. Settings are organised into four tabs: **Connection**, **Performance**, **Notifications**, and **Advanced**.
+All settings are under **Settings → WHMCS Price Settings** in the WordPress admin, in five tabs: **Connection**, **Performance**, **Notifications**, **Advanced** and **Shortcode Generator**. A sidebar shows the **Operational Status** (cache and outage state) and a quick shortcode reference.
+
+On a Multisite network every site has its own settings. Network admins get an overview of all sites under **Network Admin → WHMCS Price**.
 
 ---
 
-## Connection tab
+## Connection
 
 ### WHMCS URL
 
-The base URL of your WHMCS installation.
+The base URL of your WHMCS installation, for example `https://billing.yourdomain.com`.
 
-**Rules:**
-- Must use `https://` — HTTP URLs are blocked and will not be saved
-- No trailing slash — use `https://billing.yourdomain.com` not `https://billing.yourdomain.com/`
-- Cannot point to localhost, private IP ranges, or cloud metadata endpoints (SSRF protection)
+- Must use `https://`. HTTP URLs are rejected.
+- No trailing slash.
+- Cannot point to localhost, private IP ranges or cloud metadata endpoints, and the hostname must resolve (see [Security](Security#ssrf-protection)).
 
-**Example:**
-```
-https://billing.yourdomain.com
-```
-
-If your URL is rejected after saving, check that:
-- It starts with `https://`
-- It resolves to a publicly accessible server
-- It is not an IP address in a private range (e.g. `192.168.x.x`, `10.x.x.x`)
-
----
+If the URL is rejected, the notice after saving says why.
 
 ### Bypass CDN Cache
 
-When enabled, the plugin sends `Cache-Control: no-cache` and `Pragma: no-cache` headers with every request to your WHMCS server.
+Sends `Cache-Control: no-cache` and `Pragma: no-cache` with every request to WHMCS. **Default:** off.
 
-**Default:** Off
+Enable it only if WHMCS sits behind Cloudflare or another CDN/reverse proxy that is configured to cache PHP responses. Most installations don't need it.
 
-**When to enable:** Only if your WHMCS installation sits behind Cloudflare or another CDN/reverse proxy that is explicitly configured to cache PHP responses. This forces the CDN to fetch fresh data from your WHMCS origin server rather than serving a cached copy, ensuring price updates are visible immediately.
+### Currency per Language
 
-Most WHMCS installations do not need this — Cloudflare does not cache dynamic PHP responses by default.
+Shown only when WPML or Polylang is active. Enter a WHMCS currency ID per language to show prices in that currency. Leave a language empty for the WHMCS default currency. See [Multilingual](Multilingual).
 
 ---
 
-## Performance tab
+## Performance
 
 ### Cache Duration
 
-Controls how long prices are cached before the plugin fetches fresh data from WHMCS.
+How long prices are cached before fresh data is fetched from WHMCS: 1, 2, 3, 6, 12 or 24 hours. **Default:** 1 hour.
 
-| Option | Value |
-|--------|-------|
-| 1 hour | 3600 seconds (default) |
-| 2 hours | 7200 seconds |
-| 3 hours | 10800 seconds |
-| 6 hours | 21600 seconds |
-| 12 hours | 43200 seconds |
-| 24 hours | 86400 seconds |
+After this time a price can still be served for a while (by default one more cache duration) while it is refreshed in the background. See [Caching → Stale-while-revalidate](Caching#stale-while-revalidate).
 
-Longer cache means fewer requests to WHMCS but slower price updates. For most setups, **1–6 hours** is a good balance.
+### Cache Warming
 
-See [Caching](Caching) for more details on how the cache works.
+**Refresh cached prices in the background before they expire.** **Default:** off.
+
+When on, a WP-Cron job refreshes the prices visitors have viewed before they expire, so visitors always get a fresh cached price. **Warming Interval** sets how often it runs: every 5 minutes, every 15 minutes or hourly. The next run is shown below the setting. See [Caching → Cache warming](Caching#cache-warming).
 
 ### Clear Cache
 
-Click **Clear Cache** on the Performance tab to immediately flush all cached WHMCS data. The next page load will fetch fresh prices from WHMCS and rebuild the cache.
-
-You can also clear the cache at any time from the **Clear WHMCS Cache** link in the WordPress Admin Bar (visible to admins only), or from the **WHMCS Price — Cache Status** widget on the WordPress admin dashboard.
+**Clear Cache Now** deletes all cached prices so the next page load fetches fresh ones. Also available from the admin bar, the dashboard widget, [WP-CLI](WP-CLI) and the [REST API](REST-API#purge-cache).
 
 ---
 
-## Notifications tab
+## Notifications
 
 ### Outage Alerts
 
-When enabled, the plugin sends an admin e-mail when your WHMCS instance becomes unreachable. A circuit-breaker ensures at most one notification is sent per outage window (6 hours). When WHMCS recovers, the circuit-breaker resets so a fresh alert is sent if it goes down again.
-
-**Default:** On
+Sends an e-mail when WHMCS becomes unreachable, at most once per outage (6-hour window). **Default:** on. See [Notifications](Notifications).
 
 ### Alert Address
 
-The e-mail address to notify. Defaults to the site admin address configured in **Settings → General**.
+Where outage e-mails go. Defaults to the site admin address under **Settings → General**.
+
+### Promo Code
+
+Shows a campaign notice below the price displays.
+
+| Field | Description |
+|---|---|
+| **Promo Code** | The code, e.g. `SAVE10`. Leave blank to turn the notice off. |
+| **Promo Text** | The text. `{code}` is replaced by the code, e.g. `Use {code} for 10% off your first year`. A preview is shown below the field. |
+| **Show for** | Products and Domains, Products only, or Domains only. |
+
+The notice is a `<p class="whmcs-price-promo">` below each display, so you can style it (see [Styling](Styling)). With WPML or Polylang the text can be translated (see [Multilingual](Multilingual)). Developers can change the HTML with the `whmcs_price_promo_notice` filter.
 
 ---
 
-## Advanced tab
+## Advanced
 
 ### Fallback Price
 
-A static text string shown to visitors instead of the default "Pricing unavailable" message when WHMCS cannot be reached.
+Text shown instead of "Pricing unavailable" when WHMCS can't be reached, for example `From 9.99 kr/mo` or `Contact us for pricing`. Maximum 60 characters. **Default:** empty (shows "Pricing unavailable").
 
-**Default:** Empty (shows the translated "Pricing unavailable" message)
+It is shown in `<span class="whmcs-price-unavailable whmcs-price-fallback">`. With WPML or Polylang it can be translated per language.
 
-**Maximum length:** 60 characters
+Since 2.10.0 visitors rarely see it: an expired price keeps being shown while WHMCS is down, until the stale window ends.
 
-**Example values:**
-```
-From 9.99 kr/mo
-Contact us for pricing
-See current prices →
-```
+### Cache Purge Token
 
-Leave blank to show the default unavailable message. The fallback is shown inside a `<span class="whmcs-price-unavailable whmcs-price-fallback">` element so you can style it separately from the standard unavailable state.
+Secret that protects `POST /wp-json/whmcs-price/v1/purge-cache` and the [WHMCS webhook](WHMCS-Webhook). At least 16 characters. **Generate** creates a secure random token, **Show** reveals it and **Clear** removes it. Leave it empty to keep both endpoints disabled.
 
-> **Tip:** Use a short, reassuring string. Visitors who see this are experiencing a live outage — a helpful prompt is better than a technical error message.
+To revoke a leaked token, generate a new one and save; the old one stops working immediately. See [FAQ](FAQ).
 
----
+### Rate limiting
+
+Limits per visitor IP address. Set a limit to 0 to turn that rule off.
+
+| Setting | Default | What it does |
+|---|---|---|
+| **Purge success cooldown** | 5 seconds | Minimum time between successful full purges. Prevents purge loops from automation. |
+| **Purge failed-auth limit** | 10 attempts per 60 seconds | Blocks guessing of the purge token. |
+| **REST API rate limit** | Off (60 requests per 60 seconds when on) | Limits the public `GET /product` and `GET /domain` endpoints and the [Abilities API](Abilities-API) over REST. **Only count cache misses** limits only requests that would fetch from WHMCS. Returns HTTP 429 with `Retry-After`. |
+
+Targeted webhook invalidations have their own limit (120 per minute), see [WHMCS Webhook](WHMCS-Webhook#endpoint-reference).
 
 ### Custom User-Agent
 
-By default, the plugin sends this User-Agent header with all requests to WHMCS:
+The User-Agent sent to WHMCS. Default:
 
 ```
-WordPress (https://yoursite.com) whmcs-price/2.8.0
+WordPress (https://yoursite.com) whmcs-price/<version>
 ```
 
-You can override this if your WHMCS server or firewall requires a specific string to allow requests through.
+Override it if a firewall in front of WHMCS only allows a specific string. Printable ASCII, maximum 255 characters. Leave blank for the default.
 
-**Rules:**
-- Printable ASCII characters only
-- Maximum 255 characters
-- Leave blank to use the default
+---
 
-**Example use case:** Your WHMCS host blocks unknown bots — set this to match a string already on their allowlist.
+## Shortcode Generator
+
+Builds a `[whmcs]` shortcode for you. Choose product or domain, fill in the fields and copy the result. See [Displaying Prices](Displaying-Prices).

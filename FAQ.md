@@ -45,6 +45,30 @@ Full reference: [REST API](REST-API).
 
 ---
 
+## Can I change how the prices look?
+
+Yes. Use the block's **Styles** panel for colours and spacing, add your own CSS, or turn off the default stylesheet and style everything yourself. See [Styling](Styling).
+
+---
+
+## Can I show prices in more than one currency?
+
+Yes. Set a WHMCS currency ID on a block, widget or shortcode (`currency="2"`), or map a currency to each language with WPML or Polylang. See [Multilingual](Multilingual).
+
+---
+
+## How do I get new prices on the site as soon as I change them in WHMCS?
+
+Install the WHMCS hook file. It clears the affected prices the moment you save a product or domain pricing. See [WHMCS Webhook](WHMCS-Webhook).
+
+---
+
+## Do the Elementor widgets have the same features as the blocks?
+
+Yes. Since 2.10.1 the widgets render through the blocks, so they have the same settings and produce the same HTML, including the billing period switcher and the currency setting.
+
+---
+
 ## Where is the documentation?
 
 All guides live in this [GitHub wiki](Home). The plugin settings page links to the wiki for advanced topics such as token revocation and the REST API.

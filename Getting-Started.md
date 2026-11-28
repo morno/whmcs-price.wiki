@@ -8,7 +8,7 @@ Get up and running in a few minutes.
 
 | Requirement | Minimum |
 |-------------|---------|
-| WordPress | 6.4 or later |
+| WordPress | 6.4 or later (6.5 for the [billing period switcher](Billing-Period-Switcher), 6.9 for the [Abilities API](Abilities-API)) |
 | PHP | 8.1 or later |
 | WHMCS | Any version with data feeds enabled |
 | HTTPS | Required — your WHMCS URL must use HTTPS |
@@ -17,7 +17,15 @@ Get up and running in a few minutes.
 
 ## Installation
 
-**Option A — Download ZIP**
+**Option A — WordPress.org (recommended)**
+
+1. In WordPress admin, go to **Plugins > Add New**
+2. Search for **Mornolink for WHMCS**
+3. Click **Install Now**, then **Activate**
+
+Updates then arrive through the normal WordPress updates.
+
+**Option B — Download ZIP**
 
 1. Go to the [GitHub releases page](https://github.com/morno/whmcs-price/releases)
 2. Download the latest `.zip` file
@@ -25,7 +33,7 @@ Get up and running in a few minutes.
 4. Upload the ZIP and click **Install Now**
 5. Click **Activate Plugin**
 
-**Option B — Clone via Git**
+**Option C — Clone via Git** (for development)
 
 ```bash
 cd wp-content/plugins/
@@ -52,3 +60,10 @@ After activating the plugin:
 ```
 
 That's it. Prices are cached automatically — see [Caching](Caching) for details.
+
+## Next steps
+
+- Pick a ready-made layout: [Block Patterns](Block-Patterns)
+- Match your brand: [Styling](Styling)
+- Get price changes from WHMCS instantly: [WHMCS Webhook](WHMCS-Webhook)
+- Keep prices fresh in the background: [Caching → Cache warming](Caching#cache-warming)

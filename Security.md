@@ -20,7 +20,7 @@ All areas are addressed by controls described below.
 
 ## Cache purge token
 
-The **Cache Purge Token** protects `POST /wp-json/whmcs-price/v1/purge-cache`. It is stored in WordPress options and compared with `hash_equals()` (timing-safe).
+The **Cache Purge Token** protects `POST /wp-json/whmcs-price/v1/purge-cache` and `POST /wp-json/whmcs-price/v1/webhook/invalidate` (since 2.10.0). It is stored in WordPress options and compared with `hash_equals()` (timing-safe).
 
 | Topic | Detail |
 |-------|--------|
@@ -28,7 +28,8 @@ The **Cache Purge Token** protects `POST /wp-json/whmcs-price/v1/purge-cache`. I
 | Generation | **Generate** button uses `crypto.getRandomValues()` (192-bit entropy) |
 | Disabled when empty | Endpoint returns HTTP 403 |
 | Failed attempts | Rate-limited per IP (default 10 per 60 seconds) |
-| Successful purges | Cooldown between purges (default 5 seconds) |
+| Successful purges | Cooldown between full purges (default 5 seconds) |
+| Targeted webhook invalidations | Separate limit, 120 per minute (filter `whmcs_price_webhook_rate_limit`), at most 50 targets per request |
 
 ### Revoking a compromised token
 
@@ -127,9 +128,9 @@ The function performs response normalisation, not sanitisation — output escapi
 
 ## REST API
 
-### GET (product / domain)
+### GET (product / domain) and Abilities
 
-Public by design — cached price data is already visible on the front end. Optional per-IP rate limiting in **Settings → Advanced → Rate limiting**.
+Public by design — cached price data is already visible on the front end. Optional per-IP rate limiting in **Settings → Advanced → Rate limiting**, which also covers the two read-only [abilities](Abilities-API) when they are called over REST.
 
 | Control | Detail |
 |---------|--------|
@@ -138,11 +139,12 @@ Public by design — cached price data is already visible on the front end. Opti
 | Same cache | No extra WHMCS request when data is cached |
 | 503 on unavailable | No raw error details exposed |
 
-### POST (purge-cache)
+### POST (purge-cache, webhook/invalidate)
 
 | Control | Detail |
 |---------|--------|
-| Secret token | Required in `X-WHMCS-Price-Token` header |
+| Secret token | Required in `X-WHMCS-Price-Token` header, compared with `hash_equals()` |
+| Scope validation | `webhook/invalidate` accepts only `product:<id>`, `domain:<tld>` and `all`, at most 50 targets |
 | Brute-force limit | Configurable failed-auth limit per IP |
 | Purge cooldown | Configurable minimum interval between successful purges |
 
@@ -153,6 +155,15 @@ See [REST API](REST-API) and [FAQ](FAQ) for endpoint documentation and token rev
 ## SQL
 
 All direct database queries use `$wpdb->prepare()`. This applies to transient cleanup in `settings.php`, `uninstall.php`, and the dashboard widget.
+
+---
+
+## Front end
+
+| Control | Detail |
+|---------|--------|
+| Billing period switcher | No requests when switching: all cycles are rendered on the server and the script only changes which one is shown. The script module loads only on pages that use the switcher. |
+| WHMCS webhook file | The hook file for WHMCS exits on direct web access and does nothing when loaded outside WHMCS. Failures are logged to the WHMCS Activity Log without the token. |
 
 ---
 

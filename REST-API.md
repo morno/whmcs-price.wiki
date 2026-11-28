@@ -3,7 +3,8 @@
 Mornolink for WHMCS exposes JSON endpoints under the WordPress REST API namespace `whmcs-price/v1`:
 
 - **Read-only GET** endpoints for product and domain prices (public)
-- **POST purge-cache** for clearing the price cache from WHMCS hooks or automation (requires a secret token)
+- **POST purge-cache** for clearing the whole price cache from automation (requires a secret token)
+- **POST webhook/invalidate** for clearing single products or TLDs when they change in WHMCS (same token, since 2.10.0). See [WHMCS Webhook](WHMCS-Webhook)
 
 Read responses use the same cache as shortcodes and blocks. A cache miss may trigger a fetch from WHMCS.
 
@@ -15,11 +16,11 @@ Read responses use the same cache as shortcodes and blocks. A cache miss may tri
 
 Public — no authentication. Price data is already visible on the front end.
 
-Optional **rate limiting** can be enabled under **Settings → WHMCS Price Settings → Advanced → Rate limiting**.
+Optional **rate limiting** can be enabled under **Settings → WHMCS Price Settings → Advanced → Rate limiting**. The same limit applies to the [Abilities API](Abilities-API) when it is called over REST.
 
-### POST purge-cache
+### POST purge-cache and webhook/invalidate
 
-Requires a **Cache Purge Token** configured under **Settings → Advanced → Cache Purge Token**.
+Both require a **Cache Purge Token** configured under **Settings → Advanced → Cache Purge Token**.
 
 Send the token in every request:
 
@@ -27,7 +28,7 @@ Send the token in every request:
 X-WHMCS-Price-Token: your-secret-token-here
 ```
 
-Minimum token length: 16 characters. Leave the field blank to disable the endpoint entirely.
+Minimum token length: 16 characters. Leave the field blank to disable both endpoints.
 
 ---
 
@@ -82,6 +83,7 @@ Returns a single attribute (`name`, `description`, or `price`) for a WHMCS produ
 |-----------|----------|---------|---------|-------------|
 | `billing_cycle` | No | `monthly` | `monthly`, `quarterly`, `semiannually`, `annually`, `biennially`, `triennially` | Billing cycle |
 | `attribute` | No | `price` | `name`, `description`, `price` | Field to retrieve |
+| `currency` | No | automatic | WHMCS currency ID | Since 2.10.0. Omit for the currency mapped to the request language (WPML/Polylang), else the WHMCS default. See [Multilingual](Multilingual) |
 
 #### Example request
 
@@ -129,6 +131,7 @@ Returns the price for a specific TLD and transaction type.
 |-----------|----------|---------|---------|-------------|
 | `type` | No | `register` | `register`, `renew`, `transfer` | Transaction type |
 | `reg_period` | No | `1` | `1`–`10` | Registration period in years |
+| `currency` | No | automatic | WHMCS currency ID | Since 2.10.0, as above |
 
 #### Example request
 
@@ -143,6 +146,16 @@ GET /wp-json/whmcs-price/v1/domain/se?type=register&reg_period=1
   "price": "239 Kr"
 }
 ```
+
+---
+
+### Webhook: clear single products or TLDs
+
+```
+POST /wp-json/whmcs-price/v1/webhook/invalidate
+```
+
+Clears only the prices of the given products or TLDs (`{"scope":"product:5,domain:se"}`), or everything (`all`). Used by the WHMCS hook file. Full reference: [WHMCS Webhook → Endpoint reference](WHMCS-Webhook#endpoint-reference).
 
 ---
 
@@ -164,7 +177,7 @@ Invalidates all cached WHMCS prices (version bump). Use when prices change in WH
 
 | Field | Default | Options | Description |
 |-------|---------|---------|-------------|
-| `scope` | `all` | `all`, `product`, `domain` | Recorded in response; invalidation is always global |
+| `scope` | `all` | `all`, `product`, `domain` | Recorded in response; invalidation is always global. For targeted clearing use `webhook/invalidate` above |
 
 #### Example request
 

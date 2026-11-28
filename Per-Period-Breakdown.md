@@ -30,20 +30,22 @@ When `per` is set, the plugin divides the full price by the appropriate number o
 
 ---
 
-## Gutenberg Block
+## Gutenberg blocks
 
-In the **Display Style** panel in the block sidebar, choose a value from the **Per-Period Breakdown** dropdown (Disabled, Per month, Per week, Per day).
+In both the Product Price and the Domain Price block, open the **Display Style** panel and choose **Per-Period Breakdown**: Disabled, Per month, Per week or Per day. (The Domain Price block has the setting in its sidebar since 2.10.1.)
 
 ---
 
-## Elementor Widget
+## Elementor widgets
 
-In the **Per-Period Breakdown** control, select **Per month**, **Per week**, or **Per day**.
+Both widgets have the same **Per-Period Breakdown** setting under **Display Style**.
 
 ---
 
 ## Notes
 
-- The per-period amount is wrapped in a `<span>` element for styling purposes.
+- The full price and the per-period amount are in `<span class="whmcs-price-full">` and `<span class="whmcs-price-per">`. See [Styling](Styling#price-with-per-period-breakdown).
+- Screen readers hear "990 kr per year, equivalent to 82.50 kr per month" instead of "/yr" and "/mo".
+- With the [Billing Period Switcher](Billing-Period-Switcher) the breakdown is calculated for each cycle.
 - Currency symbol position (prefix or suffix) is preserved from the original WHMCS price string.
 - For domain pricing, multi-year registration periods (e.g. `reg="2"`) are divided correctly.

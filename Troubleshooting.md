@@ -83,23 +83,38 @@ Check that:
 
 ---
 
-## Prices work but formatting looks wrong
+## Prices work but the design doesn't fit my theme
 
-The plugin outputs minimal, unstyled HTML. Styling is the responsibility of your theme. Add custom CSS targeting these classes:
+The plugin ships with its own design for tables, cards, grids and badges. Change colours and spacing in the block's **Styles** panel, override details with your own CSS, or turn the default stylesheet off and write your own. All classes and examples are on the [Styling](Styling) page.
 
-| Element | Class |
-|---------|-------|
-| Product table | `.whmcs-product-table` |
-| Product cards wrapper | `.whmcs-product-cards` |
-| Single product card | `.whmcs-product-card` |
-| Product grid wrapper | `.whmcs-product-grid` |
-| Domain price wrapper | `.whmcs-price` |
-| Domain badge | `.whmcs-domain-badge` |
-| Domain inline | `.whmcs-domain-inline` |
-| Unavailable message | `.whmcs-price-unavailable` |
-| Fallback price | `.whmcs-price-unavailable.whmcs-price-fallback` |
+If your CSS has no effect, start the selector with the wrapper (`.whmcs-product-display` or `.whmcs-domain-display`) so it is more specific than the plugin's rules. The card price and the per-period breakdown need extra properties; see [Styling → Things to know](Styling#things-to-know).
 
-The fallback price (configured under **Settings → Advanced → Fallback Price**) uses both classes, allowing you to style it differently from the standard unavailable state.
+---
+
+## The billing period switcher doesn't show
+
+- It only works with the **Cards** and **Pricing Grid** styles, and needs at least two cycles.
+- It needs WordPress 6.5 or later.
+- The switcher is hidden until its script runs. If it stays hidden on the site, check the browser console for JavaScript errors from other plugins, and make sure no optimisation plugin removes or defers `<script type="module">` tags or the import map.
+- If all cycles show at once, your CSS sets `display` on `.whmcs-price-cycle` with `!important`, or the default stylesheet is turned off without the rules from [Styling → Replace the design entirely](Styling#5-replace-the-design-entirely).
+
+See [Billing Period Switcher](Billing-Period-Switcher).
+
+---
+
+## Prices update late even with cache warming
+
+Cache warming and background refreshes run on WP-Cron, which by default only runs when someone visits the site. On low-traffic sites, or with `DISABLE_WP_CRON` and a system cron that runs rarely, refreshes happen late. Run WP-Cron from a system cron every few minutes, or use the [WHMCS Webhook](WHMCS-Webhook) so price changes arrive immediately.
+
+`wp whmcs-price cache status` shows the next warm-up and how many stale prices were served. See [Caching](Caching).
+
+---
+
+## The webhook doesn't clear prices
+
+- Check the **WHMCS Activity Log** for "Mornolink for WHMCS: could not clear cached prices".
+- HTTP 403 means no Cache Purge Token is set in WordPress; 401 means the token in the hook file doesn't match.
+- Test with `curl` as shown on [WHMCS Webhook → Checking that it works](WHMCS-Webhook#checking-that-it-works).
 
 ---
 

@@ -34,6 +34,12 @@ In the **Display Columns** control, select **Setup Fee**.
 
 ---
 
+## Shortcode, block and widget give the same result
+
+The setup fee looks and behaves the same in all three.
+
+---
+
 ## Display behaviour
 
 ### Table and Grid
@@ -47,6 +53,12 @@ If a product has no setup fee configured in WHMCS, the field is left empty. No p
 
 ---
 
+## With the billing period switcher
+
+WHMCS can have a different setup fee per billing cycle. With the [Billing Period Switcher](Billing-Period-Switcher) on, the setup fee changes along with the price when a visitor picks another cycle.
+
+---
+
 ## Caching
 
-The setup fee is fetched from `productpricing.php` and cached per product ID. All billing cycles for the same product share a single cached response. The cache follows the same expiry and clear rules as all other plugin caches — see [Caching](Caching).
+The setup fee is fetched from `productpricing.php` and cached per product (and per currency). All billing cycles of the same product share one cached response. The cache follows the same expiry and clear rules as all other plugin caches — see [Caching](Caching).

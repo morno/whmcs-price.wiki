@@ -1,23 +1,26 @@
 # Product Pricing
 
-Display name, description, price, and setup fee for one or more WHMCS products.
+Display the name, description, price and setup fee of one or more WHMCS products. The block, the Elementor widget and the shortcode have the same options and produce the same HTML.
 
 ---
 
 ## Shortcode
 
 ```
-[whmcs pid="1" bc="1y" show="name,description,price,setupfee" per="month"]
+[whmcs pid="1,2,3" bc="1y" show="name,description,price,setupfee" style="cards" per="month"]
 ```
 
 ### Attributes
 
 | Attribute | Required | Options | Default | Description |
 |-----------|----------|---------|---------|-------------|
-| `pid` | Yes | Integer(s) | — | WHMCS Product ID. Comma-separated for multiple products, e.g. `pid="1,2,3"` |
+| `pid` | Yes | Integer(s) | — | WHMCS product ID. Comma-separate several: `pid="1,2,3"` |
 | `bc` | No | `1m` `3m` `6m` `1y` `2y` `3y` | `1y` | Billing cycle |
-| `show` | No | `name` `description` `price` `setupfee` | `name,price` | Columns to display, comma-separated |
-| `per` | No | `month` `week` `day` | — | Show per-period breakdown alongside price. See [Per-Period Breakdown](Per-Period-Breakdown) |
+| `show` | No | `name` `description` `price` `setupfee` | `name,price` | Fields to display, comma-separated |
+| `style` | No | `table` `cards` `grid` | `table` | Display style (since 2.9.0) |
+| `per` | No | `month` `week` `day` | — | Per-period breakdown. See [Per-Period Breakdown](Per-Period-Breakdown) |
+| `currency` | No | WHMCS currency ID | automatic | Show the price in this WHMCS currency (since 2.10.0). See [Multilingual](Multilingual) |
+| `toggle` | No | Cycles, e.g. `1m,1y` | — | Let visitors switch billing cycle, cards and grid only (since 2.10.1). See [Billing Period Switcher](Billing-Period-Switcher) |
 
 ### Billing cycle codes
 
@@ -32,49 +35,76 @@ Display name, description, price, and setup fee for one or more WHMCS products.
 
 ### Examples
 
-Basic — name and annual price:
+Name and annual price in a table:
 ```
 [whmcs pid="1" bc="1y" show="name,price"]
 ```
 
-Multiple products with setup fee:
+Three plans as cards with setup fee:
 ```
-[whmcs pid="1,2,3" bc="1y" show="name,price,setupfee"]
+[whmcs pid="1,2,3" bc="1y" show="name,price,setupfee" style="cards"]
 ```
 
-With per-month breakdown:
+Annual price with monthly breakdown:
 ```
 [whmcs pid="1" bc="1y" show="name,price" per="month"]
 ```
 
+Cards with a monthly / annual switcher:
+```
+[whmcs pid="1,2,3" bc="1y" show="name,price" style="cards" toggle="1m,1y"]
+```
+
+Price in EUR (WHMCS currency 2):
+```
+[whmcs pid="1" bc="1y" currency="2"]
+```
+
+### All billing cycles of one product
+
+`[whmcs_cycles]` lists every billing cycle a product is offered in, with its price, in one table (since 2.9.0):
+
+```
+[whmcs_cycles pid="1"]
+[whmcs_cycles pid="1" style="cards"]   (also "grid"; default "table")
+[whmcs_cycles pid="1" currency="2"]
+```
+
 ---
 
-## Gutenberg Block
+## Gutenberg block
 
-Add the **WHMCS Product Price** block from the block inserter. Configure in the sidebar:
+Add the **WHMCS Product Price** block from the inserter (or one of its presets, see [Block Patterns](Block-Patterns)). The sidebar has:
 
-- **Product ID(s)** — comma-separated WHMCS product IDs
-- **Billing Cycle** — dropdown
-- **Display Columns** — checkboxes: Name, Description, Price, Setup Fee
-- **Display Style** — Table (Classic), Cards, or Pricing Grid. Also contains the **Per-Period Breakdown** dropdown (month/week/day)
+| Panel | Settings |
+|---|---|
+| **Product Settings** | Product ID(s), Billing Cycle, Display Columns (Name, Description, Price, Setup Fee) |
+| **Display Style** | Table (Classic), Cards or Pricing Grid; Per-Period Breakdown; Billing period switcher and the cycles to offer (cards and grid) |
+| **Currency** | WHMCS currency ID (optional) |
+| **Styles** | Text and background colour, margin, padding |
+| **Advanced** | Additional CSS class(es) |
 
----
-
-## Elementor Widget
-
-Find the **WHMCS Product Price** widget under the **WHMCS Price** category in the Elementor widget panel.
-
-Controls mirror the block settings: Product IDs, Billing Cycle, Display Columns (including Setup Fee), Display Style, and Per-Period Breakdown.
+The editor shows a live preview of the real prices.
 
 ---
 
-## Display Styles
+## Elementor widget
 
-### Table
-Classic HTML table with a header row and one row per product. Shown as **Table (Classic)** in the block and Elementor editors.
+Find **WHMCS Product Price** under the **WHMCS Price** category. It has the same settings as the block, with the same labels and defaults: Product Settings, Display Style (including Per-Period Breakdown and the Billing period switcher) and Currency.
+
+Since 2.10.1 the widget renders through the block, so its output is identical to the block's.
+
+---
+
+## Display styles
+
+### Table (Classic)
+A table with a header row and one row per product. The product name is the row header.
 
 ### Cards
-Modern card layout. Setup fee (if selected) is always shown above the description regardless of column order.
+One card per product. The setup fee (if shown) always comes before the description, whatever order the columns were chosen in.
 
 ### Pricing Grid
-Compact grid, suitable for side-by-side plan comparisons.
+A compact grid of products, each with labelled fields. Good for side-by-side comparisons.
+
+To change the look, see [Styling](Styling).
